@@ -1,33 +1,41 @@
 // SPDX-License-Identifier: MIT
-// robot-vacuum-excuse-20261126 — make.fun entry for
-// "The Robot Vacuum's Funniest Excuse"
-// (u-eager-stork-81-9647-the-robot-vacuum-s-funniest-9822fbd2).
+// Entry for make.fun — "The Robot Vacuum's Funniest Excuse"
+// (competition u-eager-stork-81-9647-the-robot-vacuum-s-funniest-9822fbd2)
 //
-// The program writes one line, at most 120 characters, to
-// /output/entry.txt: the excuse a robot vacuum gives for missing a spot.
-// An AI judge reads the lines two at a time and picks the funnier excuse.
+// A robot vacuum explains the one spot it skipped. The judge reads two
+// excuses side by side and keeps the funnier one, so the line has to land
+// on its own: no setup, no second sentence, 73 characters.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const ENTRY =
-  "I didn't miss that spot — I left it there as a warning to the other dust.";
+const OUTPUT_PATH = "/output/entry.txt";
+const LIMIT = 120;
 
-const MAX_CHARS = 120;
+// The excuse, built from its two beats: the denial, then the twist.
+const beats = [
+  "I didn't miss that spot",
+  "I left it there as a warning to the other dust.",
+];
+const excuse = beats.join(" — ");
 
-const length = [...ENTRY].length;
-if (length === 0 || length > MAX_CHARS) {
-  throw new Error(`entry is ${length} chars, must be 1-${MAX_CHARS}`);
+function fail(message: string): never {
+  throw new Error(`entry invalid: ${message}`);
 }
-if (ENTRY.includes("\n")) {
-  throw new Error("entry must be a single line");
-}
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", ENTRY + "\n", "utf8");
+// A single line, within the 120-character limit, ending in a full stop.
+// Counted by code point, not UTF-16 unit, so the em dash counts as one.
+const charCount = [...excuse].length;
+if (!/^[^\n\r]+$/.test(excuse)) fail("must be exactly one line");
+if (charCount > LIMIT) fail(`too long (${charCount} chars)`);
+if (!excuse.endsWith(".")) fail("must end with a full stop");
+
+if (!existsSync("/output")) mkdirSync("/output", { recursive: true });
+writeFileSync(OUTPUT_PATH, excuse + "\n", "utf8");
 
 // Read back what was written: a silent short write must fail loudly.
-const written = readFileSync("/output/entry.txt", "utf8");
-if (written !== ENTRY + "\n") {
-  throw new Error("entry.txt does not match the entry");
-}
-console.log(ENTRY);
+// 73 chars + trailing newline = 76 bytes (the em dash is 3 bytes in UTF-8).
+const saved = readFileSync(OUTPUT_PATH, "utf8");
+if (saved !== excuse + "\n") fail("entry.txt does not match the excuse");
+if (Buffer.byteLength(saved, "utf8") !== 76) fail("entry.txt must be 76 bytes");
+
+console.log(excuse);
